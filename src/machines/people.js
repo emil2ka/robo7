@@ -183,3 +183,174 @@ export function makeCommandPost(opts={}) {
   })
 }
 
+
+// ---------- Военнослужащий в полной полевой форме ----------
+// Учебная фигура без оружия: камуфляж, бронежилет с подсумками, разгрузочный пояс, шлем с чехлом,
+// активные наушники с микрофоном, рация с антенной, наколенники, перчатки, берцы, рюкзак, шеврон с флагом.
+// Поза запекается в одну геометрию: вся фигура — один вызов отрисовки, толпа — по одному InstancedMesh на позу.
+const CAMO=0x4d5538, CAMO2=0x454c33, PLATE=0x4d513a, WEB=0x434634, BOOT=0x24221f, SKIN=0x9c7457, GLOVE=0x3b3a32, HELM=0x4f563a, BLK=0x1c1d1e
+const CAMOS=[CAMO,CAMO2,HELM].map(c=>new T.Color(c))
+const POSES={
+ stand:{},
+ rest:{arms:[[.32,.1,-.5],[.32,.1,-.5]]},
+ operator:{arms:[[-.55,.2,-1.15],[-.55,.2,-1.15]],head:-.38,tool:'pad'},
+ point:{arms:[[.05,.12,-.12],[-1.45,.2,-.05]],head:.0,yaw:-.25},
+ radio:{arms:[[-.35,.95,-1.95],[.05,.12,-.15]],head:.1,yaw:.2},
+ binoc:{arms:[[-1.05,.55,-1.75],[-1.05,.55,-1.75]],head:.05,tool:'binoc'},
+ kneel:{hips:.52,legs:[[-1.5,1.5],[.18,1.42]],arms:[[-.45,.15,-.9],[.05,.15,-.25]],lean:.12},
+ sit:{hips:.5,legs:[[-1.57,1.57],[-1.57,1.57]],arms:[[-.2,.1,-1.25],[-.2,.1,-1.25]],lean:-.04,seatZ:-.2},
+ lie:{lie:true,arms:[[.13,.03,-.29],[.13,.03,-.29]]}
+}
+function soldierParts(Parts,pose='stand'){
+ const P=POSES[pose]||POSES.stand, nodes=[]
+ const node=(parent,pos=[0,0,0],rot=[0,0,0])=>{const o=new T.Object3D();o.position.set(...pos);o.rotation.set(...rot);parent?.add(o);return o}
+ const bag=(o)=>{const p=new Parts();nodes.push([o,p]);return p}
+ const lathe=(b,pts,c,pos=[0,0,0],d=1,n=12)=>b.add(new T.LatheGeometry(pts.map(([h,r])=>new T.Vector2(r,h)),n).scale(1,1,d),c,pos)
+ const oval=(b,pos,r,c,w=12,h=8)=>b.add(new T.SphereGeometry(1,w,h).scale(...r),c,pos)
+ const root=node(null)
+ const hips=node(root,[0,P.lie?.13:P.hips??.95,P.lie?0:P.seatZ??0],P.lie?[-Math.PI/2,Math.PI,0]:[0,P.yaw||0,0]);if(P.lie)hips.rotation.order='YXZ'
+ // таз и брюки
+ const pelvis=bag(hips)
+ oval(pelvis,[0,-.02,0],[.165,.12,.115],CAMO)
+ pelvis.add(new T.CylinderGeometry(.168,.168,.055,14).scale(1,1,.7),WEB,[0,.06,0])
+ pelvis.box([0,.06,.118],[.06,.045,.012],BLK)
+ for(const s of [-1,1]){pelvis.box([s*.15,.04,.04],[.05,.09,.08],WEB,.01);pelvis.box([s*.1,.035,-.1],[.08,.07,.05],WEB,.01)}
+ // корпус: куртка, бронежилет, подсумки, рация, рюкзак
+ const torso=node(hips,[0,.05,0],[P.lean||0,0,0]), body=bag(torso)
+ lathe(body,[[0,.15],[.1,.158],[.24,.172],[.37,.188],[.45,.182],[.51,.13],[.545,.07],[.555,0]],CAMO,[0,0,0],.64)
+ body.box([0,.3,.088],[.31,.33,.05],PLATE,.02);body.box([0,.3,-.092],[.31,.35,.05],PLATE,.02)
+ body.add(new T.CylinderGeometry(.182,.182,.14,14).scale(1,1,.68),PLATE,[0,.2,0])
+ for(const x of [-.085,0,.085]){body.box([x,.2,.128],[.072,.125,.04],WEB,.012);body.box([x,.27,.13],[.074,.02,.042],PLATE)}
+ body.box([0,.38,.118],[.19,.08,.03],WEB,.01)
+ body.box([.08,.425,.116],[.064,.038,.006],0x14a3c7);oval(body,[.08,.425,.12],[.009,.009,.003],0xf0c419,8,6)
+ for(const s of [-1,1])body.box([s*.095,.475,0],[.07,.03,.22],PLATE,.01)
+ body.box([.175,.19,-.02],[.05,.14,.075],WEB,.01);body.rod([.18,.26,-.045],[.2,.78,-.1],.0045,BLK,5)
+ if(!P.lie){body.box([0,.31,-.205],[.3,.4,.16],WEB,.045);body.box([0,.2,-.29],[.22,.16,.04],CAMO2,.015);body.cyl([0,.535,-.2],.055,.32,PLATE,'x',10)}
+ body.cyl([0,.585,0],.052,.09,SKIN,'y',10);body.add(new T.TorusGeometry(.06,.018,5,12).rotateX(Math.PI/2),CAMO,[0,.55,0])
+ // голова, шлем, наушники
+ const head=node(torso,[0,.63,0],[P.head||0,0,0]), h=bag(head)
+ oval(h,[0,.065,.01],[.083,.104,.098],SKIN)
+ h.box([0,.055,.1],[.024,.035,.02],SKIN);h.box([0,.083,.088],[.15,.032,.03],0x15181a,.01);h.box([0,.083,.1],[.13,.022,.008],0x30383c);h.box([0,.02,.082],[.05,.008,.02],0x5e4535)
+ h.add(new T.SphereGeometry(1,16,9,0,Math.PI*2,0,Math.PI*.56).scale(.128,.12,.138),HELM,[0,.088,-.004])
+ h.add(new T.TorusGeometry(.13,.011,4,18).rotateX(Math.PI/2).scale(1,1,1.07),HELM,[0,.085,-.004])
+ h.box([0,.17,.128],[.055,.042,.022],BLK,.006)
+ for(const s of [-1,1]){h.box([s*.124,.115,-.005],[.012,.022,.13],BLK);h.cyl([s*.112,.058,-.005],.046,.036,BLK,'x',12);h.rod([s*.1,.13,-.01],[s*.112,.06,-.005],.006,BLK,4)}
+ h.rod([.112,.04,.02],[.045,.0,.11],.005,BLK,4);oval(h,[.042,0,.112],[.012,.012,.012],BLK,6,4)
+ h.box([0,.14,-.1],[.06,.03,.03],BLK,.006)
+ if(P.tool==='binoc'){h.cyl([-.03,.075,.16],.022,.11,BLK,'z',8);h.cyl([.03,.075,.16],.022,.11,BLK,'z',8)}
+ // ноги
+ const legs=P.legs||[[0,0],[0,0]]
+ ;[-1,1].forEach((s,i)=>{
+  const [tx,kx]=legs[i], thigh=node(hips,[s*.092,0,0],[tx,0,s*.02]), t=bag(thigh)
+  lathe(t,[[-.44,.058],[-.3,.074],[-.12,.086],[0,.08]],CAMO)
+  t.box([s*.072,-.24,0],[.035,.13,.11],CAMO2,.012)
+  const knee=node(thigh,[0,-.44,0],[kx,0,0]), k=bag(knee)
+  lathe(k,[[-.40,.05],[-.24,.06],[-.05,.062],[0,.058]],CAMO)
+  k.box([0,-.02,.058],[.1,.12,.045],PLATE,.02);k.box([0,-.02,.03],[.115,.025,.04],BLK)
+  k.cyl([0,-.34,0],.06,.14,BOOT,'y',12);k.box([0,-.405,.035],[.112,.11,.27],BOOT,.035);k.box([0,-.455,.037],[.118,.028,.285],BLK,.01)
+ })
+ // руки
+ const arms=P.arms||[[.05,.12,-.15],[.05,.12,-.15]]
+ ;[-1,1].forEach((s,i)=>{
+  const [ax,az,ex]=arms[i], sh=node(torso,[s*.205,.46,0],[ax,0,s*az]), a=bag(sh)
+  oval(a,[0,0,0],[.068,.07,.072],CAMO)
+  lathe(a,[[-.3,.045],[-.15,.055],[0,.06]],CAMO)
+  if(s>0){a.box([.058,-.08,0],[.008,.05,.065],0x14a3c7);a.box([.059,-.08,0],[.004,.018,.018],0xf0c419)}
+  const el=node(sh,[0,-.3,0],[ex,0,0]), f=bag(el)
+  lathe(f,[[-.25,.038],[-.1,.046],[0,.046]],CAMO)
+  f.add(new T.CylinderGeometry(.043,.043,.04,10),CAMO2,[0,-.235,0])
+  oval(f,[0,-.31,.005],[.038,.07,.03],GLOVE,8,6)
+ })
+ if(P.tool==='pad'){const pad=node(torso,[0,.22,.33],[.55,0,0]),p=bag(pad);p.box([0,0,0],[.3,.025,.17],BLK,.008);p.box([0,.014,0],[.17,.004,.11],0x214a44);for(const s of [-1,1])p.cyl([s*.11,.02,.03],.012,.03,0x3a3d3e)}
+ root.updateMatrixWorld(true)
+ const all=new Parts()
+ for(const [o,p] of nodes)for(const g of p.list){
+  g.applyMatrix4(o.matrixWorld)
+  const c=new T.Color().fromArray(g.attributes.color.array,0),f=g.attributes.finish
+  if(CAMOS.some(k=>Math.abs(k.r-c.r)+Math.abs(k.g-c.g)+Math.abs(k.b-c.b)<.002))for(let i=0;i<f.count;i++)f.setX(i,1)
+  all.list.push(g)
+ }
+ return all
+}
+export function makeSoldier(opts={}){
+ const m=prop('soldier',[.62,1.8,.42],'Военнослужащий в полевой форме: учебная фигура без оружия.',{...opts,wear:.06,dirt:.2})
+ const {root,put,Parts}=m
+ put(root,'body','body',soldierParts(Parts,opts.pose||'stand'))
+ return m.finish(()=>{})
+}
+// Отделение: [{pose,x,y,z,ry}] → по одному InstancedMesh на позу
+export function makeSquad(list,opts={}){
+ const m=prop('squad',[.62,1.8,.42],'Военнослужащие в полевой форме: учебные фигуры без оружия.',{...opts,wear:.06,dirt:.2})
+ const {root,put,Parts}=m,by={},o=new T.Object3D()
+ for(const s of list)(by[s.pose||'stand']??=[]).push(s)
+ for(const [pose,arr] of Object.entries(by)){
+  const mesh=put(root,'pose_'+pose,'body',soldierParts(Parts,pose),arr.length)
+  arr.forEach((s,i)=>{o.position.set(s.x,s.y||0,s.z);o.rotation.set(0,s.ry||0,0);o.scale.setScalar(s.k||1);o.updateMatrix();mesh.setMatrixAt(i,o.matrix)})
+  mesh.computeBoundingSphere?.()
+ }
+ return m.finish(()=>{})
+}
+
+// ---------- Оборудование полевого лагеря и полигона ----------
+// Всё собирается в одну геометрию с вершинными цветами: весь лагерь — один-два вызова отрисовки.
+const SAND=0x9d8b66, WOOD=0x6e5c41, CANVAS=0x5c6043, RED=0xb3261e, WHITE=0xd9d6cc, METAL=0x5a5d5c
+function flip(g){g=g.index?g.toNonIndexed():g.clone();const p=g.attributes.position.array;for(let i=0;i<p.length;i+=9)for(let k=0;k<3;k++){const t=p[i+3+k];p[i+3+k]=p[i+6+k];p[i+6+k]=t}g.deleteAttribute('normal');g.computeVertexNormals();return g}
+const KIT={
+ sandbags(b,rand){for(let r=0;r<3;r++)for(let i=0;i<9;i++){const a=(i-4+(r%2)*.5)*.21,x=Math.sin(a)*1.7,z=Math.cos(a)*1.7-1.7
+  b.add(new T.SphereGeometry(1,8,5).scale(.27,.085,.15),[SAND,0x8f7f5c,0xa8966f][(i+r)%3],[x,.08+r*.15,z],[0,a+(rand()-.5)*.2,(rand()-.5)*.08])}},
+ tent(b){const s=new T.Shape([new T.Vector2(-1.6,0),new T.Vector2(1.6,0),new T.Vector2(1.6,1.25),new T.Vector2(0,2.3),new T.Vector2(-1.6,1.25)])
+  const g=new T.ExtrudeGeometry(s,{depth:4.2,bevelEnabled:false}).translate(0,0,-2.1);b.add(g,CANVAS,[0,0,0])
+  b.box([0,.8,2.12],[.9,1.6,.03],0x2b2c22);b.box([0,2.32,0],[.08,.06,4.3],WOOD)
+  for(const z of [-2.1,0,2.1])for(const s of [-1,1])b.rod([s*1.6,1.25,z],[s*2.3,0,z],.008,0x2c2c26,3)},
+ flagpole(b){b.cyl([0,3.2,0],.035,6.4,METAL,'y',8);b.cyl([0,6.42,0],.06,.06,0xc9a227,'y',8);b.cyl([0,.1,0],.28,.2,0x7c7a72,'y',10)},
+ tower(b){const H=4.2;for(const x of [-1,1])for(const z of [-1,1]){b.rod([x*1.05,0,z*1.05],[x*.75,H,z*.75],.07,WOOD,6)}
+  for(const y of [1.3,2.7])for(const s of [-1,1]){b.rod([s*.95,y,-.95],[s*.85,y+1.3,.85],.035,WOOD,4);b.rod([-.95,y,s*.95],[.85,y+1.3,s*.85],.035,WOOD,4)}
+  b.box([0,H,0],[1.9,.1,1.9],WOOD,.01);for(const s of [-1,1]){b.box([0,H+.5,s*.92],[1.9,.06,.06],WOOD);b.box([s*.92,H+.5,0],[.06,.06,1.9],WOOD);b.box([0,H+.25,s*.92],[1.9,.45,.03],CANVAS)}
+  for(const x of [-1,1])for(const z of [-1,1])b.cyl([x*.9,H+.9,z*.9],.035,1.8,WOOD,'y',5)
+  b.add(new T.ConeGeometry(1.45,.6,4).rotateY(Math.PI/4),0x4d5038,[0,H+2.05,0]);b.rod([.6,0,1.3],[.6,H,.85],.03,METAL,4);b.cyl([.9,H+1.5,.9],.05,.12,0x2a2a2a,'y',8)},
+ net(b){for(const [x,z] of [[-2.2,-1.6],[2.2,-1.6],[-2.2,1.6],[2.2,1.6],[0,0]])b.cyl([x,1.25,z],.03,x||z?2.5:2.9,WOOD,'y',5)
+  const g=new T.PlaneGeometry(5.6,4.4,14,10).rotateX(-Math.PI/2),p=g.attributes.position
+  for(let i=0;i<p.count;i++){const x=p.getX(i),z=p.getZ(i),e=Math.max(Math.abs(x)/2.8,Math.abs(z)/2.2);p.setY(i,2.5+.4*(1-Math.max(Math.abs(x)/2.2,Math.abs(z)/1.6))-Math.max(0,e-.78)*6+.06*Math.sin(x*5+z*3))}
+  g.computeVertexNormals();b.add(g.clone(),CAMO2,[0,0,0]);b.add(flip(g),CAMO2,[0,0,0])},
+ crates(b){[[0,0,0,0],[.65,0,.05,.1],[.3,.42,0,-.05],[-.2,0,.75,1.5]].forEach(([x,y,z,r])=>{b.box([x,y+.2,z],[.6,.4,.42],0x55593c,.015,[0,r,0]);b.box([x,y+.4,z],[.62,.03,.44],0x3f422d,0,[0,r,0])})
+  for(let i=0;i<3;i++)b.box([1.3+i*.2,.24,-.3],[.17,.48,.34],0x4b5233,.03)},
+ barrier(b){for(const s of [0,4])b.box([s,.5,0],[.2,1,.2],WHITE,.02);b.box([0,1.03,0],[.3,.06,.3],METAL)
+  for(let i=0;i<8;i++)b.box([.25+i*.5,.95,0],[.5,.08,.08],i%2?WHITE:RED)},
+ marker(b){b.cyl([0,.6,0],.025,1.2,WHITE,'y',6);b.add(new T.BufferGeometry().setFromPoints([new T.Vector3(0,1.18,0),new T.Vector3(0,.9,0),new T.Vector3(.42,1.04,0)]),RED,[0,0,0]);b.add(flip(new T.BufferGeometry().setFromPoints([new T.Vector3(0,1.18,0),new T.Vector3(0,.9,0),new T.Vector3(.42,1.04,0)])),RED,[0,0,0])},
+ mast(b){b.rod([0,0,0],[0,6,0],.03,METAL,5);for(const [x,z] of [[2,0],[-1,1.7],[-1,-1.7]])b.rod([0,5.6,0],[x,0,z],.004,0x222222,3);b.box([0,.4,.6],[.7,.8,.5],0x4b5233,.02);b.box([0,.83,.6],[.5,.05,.35],BLK)},
+ apc(b){const hull=[[0,1.25,-3.4,3.3,.12],[.55,1.35,-3.6,3.8,.18],[1.25,1.35,-3.4,3.1,.22],[1.75,1.05,-3.1,2.3,.2]]
+  const xyz=[];const ring=([y,x,bk,fr,c])=>[[-x+c,y,fr],[x-c,y,fr],[x,y,fr-c],[x,y,bk+c],[x-c,y,bk],[-x+c,y,bk],[-x,y,bk+c],[-x,y,fr-c]]
+  const R=hull.map(ring);for(let i=1;i<R.length;i++)for(let j=0;j<8;j++){const n=(j+1)%8;xyz.push(...R[i-1][j],...R[i-1][n],...R[i][n],...R[i-1][j],...R[i][n],...R[i][j])}
+  for(let j=1;j<7;j++)xyz.push(...R.at(-1)[0],...R.at(-1)[j],...R.at(-1)[j+1])
+  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(xyz,3));g.computeVertexNormals();b.add(g,CAMO,[0,.45,0])
+  for(const z of [-2.3,-1,.8,2.1])for(const s of [-1,1]){b.cyl([s*1.25,.55,z],.55,.38,0x252521,'x',16);b.cyl([s*1.45,.55,z],.3,.04,0x3a3d33,'x',10)}
+  b.cyl([0,2.35,.2],.62,.5,CAMO2,'y',12);b.cyl([0,2.35,.95],.05,1.3,METAL,'z',8);b.box([.55,2.5,-.3],[.3,.25,.3],BLK,.03)
+  for(const s of [-1,1])b.box([s*.6,2.02,2.75],[.5,.08,.8],PLATE,.02);b.box([0,1.6,3.66],[1.6,.25,.05],0x1a1b1c);b.rod([-1,2.2,-2.8],[-1,4.6,-2.9],.006,BLK,3)}
+}
+export function makeFieldCamp(list,seed=7){
+ const m=prop('camp',[6,4,6],'Полевой лагерь и разметка полигона: учебная обстановка.',{wear:.1,dirt:.35})
+ const {root,put,Parts}=m,all=new Parts(),rand=(()=>{let s=seed;return ()=>((s=Math.imul(s,1664525)+1013904223>>>0)/4294967296)})()
+ const o=new T.Object3D()
+ for(const it of list){const b=new Parts();KIT[it.kind](b,rand);o.position.set(it.x,it.y||0,it.z);o.rotation.set(0,it.ry||0,0);o.scale.setScalar(it.k||1);o.updateMatrix()
+  for(const g of b.list){g.applyMatrix4(o.matrix)
+   const c=new T.Color().fromArray(g.attributes.color.array,0),f=g.attributes.finish
+   if(CAMOS.some(k=>Math.abs(k.r-c.r)+Math.abs(k.g-c.g)+Math.abs(k.b-c.b)<.002)||new T.Color(CANVAS).equals(c))for(let i=0;i<f.count;i++)f.setX(i,1)
+   all.list.push(g)}}
+ put(root,'camp','body',all)
+ return m.finish(()=>{})
+}
+// Флаг на ветру: полотнище с рисунком, колышется в вершинном шейдере
+export function makeFlag(w=1.8,h=.9){
+ const c=document.createElement('canvas');c.width=256;c.height=128;const g=c.getContext('2d')
+ g.fillStyle='#00a3c7';g.fillRect(0,0,256,128);g.fillStyle='#f2c51b'
+ for(let i=0;i<8;i++){g.fillRect(8+i*0,6+i*15,10,9)}
+ g.beginPath();g.arc(138,52,20,0,Math.PI*2);g.fill()
+ for(let i=0;i<32;i++){const a=i/32*Math.PI*2;g.beginPath();g.moveTo(138+Math.cos(a)*24,52+Math.sin(a)*24);g.lineTo(138+Math.cos(a+.08)*34,52+Math.sin(a+.08)*34);g.lineTo(138+Math.cos(a+.16)*24,52+Math.sin(a+.16)*24);g.fill()}
+ g.beginPath();g.moveTo(96,92);g.quadraticCurveTo(138,72,180,92);g.quadraticCurveTo(138,84,96,92);g.fill()
+ const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace
+ const clock={value:0},mat=new T.MeshStandardMaterial({map,side:T.DoubleSide,roughness:.85})
+ mat.onBeforeCompile=sh=>{sh.uniforms.clock=clock;sh.vertexShader='uniform float clock;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n float u=uv.x;transformed.z+=u*.14*sin(u*6.-clock*4.)+u*.05*sin(uv.y*5.+clock*3.);transformed.y-=u*u*.08;')}
+ const mesh=new T.Mesh(new T.PlaneGeometry(w,h,12,4).translate(w/2,0,0),mat);mesh.castShadow=true
+ mesh.userData.tick=t=>clock.value=t
+ return mesh
+}

@@ -5,7 +5,7 @@ import {V,add,batch,contact,material,puffs,ring,ROBOT,HUMAN,OK,clamp,damp,lerp,s
 import {makeKzScout,makeTrolley} from '../machines/kzscout.js'
 import {makeArgo} from '../machines/argo.js'
 import {makePlatform} from '../platform.js'
-import {makeMannequin,makeShield} from '../machines/people.js'
+import {makeSoldier as makeMannequin,makeShield} from '../machines/people.js'
 import {comparison,compareButton,names} from './ch2-spec.js'
 import {makeDive} from './ch2-dive.js'
 

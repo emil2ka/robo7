@@ -3,7 +3,7 @@ import {landscape} from '../core/landscape.js'
 import {makeRig} from '../core/rig.js'
 import {V,add,batch,contact,material,ring,ribbon,puffs,glow,random,clamp,damp,ease,smooth,angleTo,HUMAN,ROBOT,OK} from '../core/kit.js'
 import {makeKzScout} from '../machines/kzscout.js'
-import {makeMannequin} from '../machines/people.js'
+import {makeMannequin,makeSoldier} from '../machines/people.js'
 import {makePlatform} from '../platform.js'
 import {paints,makeSapper,makeFlag,makeLink,cheap,closed} from './ch1-kit.js'
 import {drawSigns} from './ch1-plot.js'
@@ -28,7 +28,7 @@ export async function makeSigns(env){
  const bot=makeKzScout({dirt:1}),B=bot.root;contact(B,1.05,1.35,.8);closed(cheap(B));scene.add(B)
  const sapper=makeSapper(M),S=sapper.root;contact(S,1.2,1.6,.8);closed(S);scene.add(S)
  const tank=makePlatform(),P=tank.root;contact(P,1.7,2.3,.85);closed(cheap(P,5000));scene.add(P)
- const op=makeMannequin().root,man=makeMannequin().root;for(const m of [op,man]){contact(m,.85,.6,.7);cheap(m);scene.add(m)}
+ const op=makeSoldier({pose:'operator'}).root,man=makeMannequin().root;for(const m of [op,man]){contact(m,.85,.6,.7);cheap(m);scene.add(m)}
  await env.breathe()
  // ---------- пост оператора ----------
  {const k=batch(),x=-9.4,z=2.3;k.box(M.olive,x+.75,.74,z-.25,.85,.05,.55,.012);for(const a of [-1,1])for(const b of [-1,1])k.bar(M.steel,V(x+.75+a*.36,0,z-.25+b*.2),V(x+.75+a*.36,.72,z-.25+b*.2),.014,8)

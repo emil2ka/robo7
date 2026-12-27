@@ -2,6 +2,7 @@ import * as T from 'three'
 import {expedition} from './expedition.js'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {V,material,add,tile,draw,sun,motes,random} from './scenery.js'
+import {makeSquad,makeFieldCamp,makeFlag} from './machines/people.js'
 export async function makeSteppe(renderer,env){
  const files=await env.files('steppe'),K={title:6,road:7,drive:8,inspect:9,result:10,cover:11};let id='title',snap=true
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(48,1,.035,180),rand=random(820)
@@ -77,6 +78,22 @@ export async function makeSteppe(renderer,env){
  add(scene,mergeGeometries(beams),steel).castShadow=true
  const dust=motes(scene,22,33)
  const route=expedition(scene,camera,height,dome)
+ // Живой полигон: военнослужащие в полной полевой форме у колонны и у ангара, лагерь, вышка, флаг, разметка.
+ const at=(o)=>({...o,y:height(o.x,o.z)})
+ const squad=makeSquad([
+  {pose:'operator',x:2.7,z:3.3,ry:Math.PI+.6},{pose:'point',x:1.85,z:5.6,ry:Math.PI*.8},{pose:'radio',x:-1.75,z:4.6,ry:2.4},
+  {pose:'binoc',x:2.3,z:8.4,ry:Math.PI-.2},{pose:'kneel',x:-2.3,z:9.6,ry:2.6},{pose:'stand',x:.9,z:11.3,ry:2.9},{pose:'rest',x:-2.6,z:13.4,ry:1.9},
+  {pose:'stand',x:3.4,z:-8.6,ry:-.6},{pose:'radio',x:4.1,z:-9.3,ry:-1.2},{pose:'binoc',x:-3.1,z:-6.2,ry:-.4},{pose:'rest',x:6.9,z:-8.8,ry:-1.9}
+ ].map(at))
+ const camp=makeFieldCamp([
+  {kind:'sandbags',x:2.1,z:6.6,ry:Math.PI-.3},{kind:'tent',x:-5.6,z:10.5,ry:.35},{kind:'tent',x:-6.4,z:16.2,ry:.2},
+  {kind:'net',x:4.6,z:12.8,ry:-.3},{kind:'crates',x:3.9,z:12.4,ry:.4},{kind:'flagpole',x:3.6,z:9.6},{kind:'tower',x:-6.2,z:3.2,ry:.4},
+  {kind:'mast',x:-3.4,z:6.4,ry:1},{kind:'apc',x:-.9,z:17.5,ry:.05},{kind:'barrier',x:-6.3,z:-8.5,ry:.2},
+  {kind:'tower',x:9.5,z:-15.5,ry:-.3},{kind:'sandbags',x:-3.3,z:-5.4,ry:-2.6},{kind:'crates',x:7.6,z:-9.6,ry:-.8},{kind:'net',x:-9,z:-15,ry:.6,k:.8},
+  ...[-3,-6,-9,-12,-15].flatMap(z=>[{kind:'marker',x:-1.9+1.3*Math.sin(z*.13)-1.3*Math.sin(z*.13),z},{kind:'marker',x:3.1,z:z-1.5,ry:Math.PI}])
+ ].map(at))
+ const flag=makeFlag();flag.position.set(3.64,height(3.6,9.6)+6.05,9.6);flag.rotation.y=-.9
+ scene.add(squad.root,camp.root,flag)
  let angle=0,tilt=0,x=0,z=5
  const reset=()=>{x=angle=tilt=0;z=5}
  return {scene,camera,route,inset:route.inset,
@@ -87,7 +104,7 @@ export async function makeSteppe(renderer,env){
   hint(i){if(i==='drive')return route.state.auto?'Пропустить проезд':'Автопроезд'},
   quality(q){shadows(q);tufts.count=[2200,5700,9000][q]},
   update(t,dt,c){
-   dust(t,c.q);wind.value=t;const d=snap?10:dt;snap=false
+   dust(t,c.q);wind.value=t;flag.userData.tick(t);const d=snap?10:dt;snap=false
    if(route.update(t,d,K[id],c.q,c.free,{...c.input,arrive(){env.api.go('inspect')}})){if(id==='drive'&&(c.input.x||c.input.y))env.api.hintNow();return}
    if(c.free){const dx=c.input.x*dt*3,dz=c.input.y*dt*3
     x=T.MathUtils.clamp(x+Math.cos(angle)*dx+Math.sin(angle)*dz,-15,15);z=T.MathUtils.clamp(z+Math.sin(angle)*dx-Math.cos(angle)*dz,-24,10)}

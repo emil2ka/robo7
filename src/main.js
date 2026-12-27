@@ -13,14 +13,19 @@ import {disposeTree} from './core/kit.js'
 import {BEATS,WORLDS} from './chapters/index.js'
 
 const body=document.body,canvas=$('#world'),dialog=$('dialog'),params=new URLSearchParams(location.search),manual=params.has('manual')
-const renderer=new T.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'})
+// Слабые видеокарты (встроенные Intel/Mali/Adreno, телефоны): без MSAA, сразу «Слабое», не больше 30 кадров/с на телефоне
+const gpuName=(()=>{try{const g=document.createElement('canvas').getContext('webgl2')||document.createElement('canvas').getContext('webgl');const e=g&&g.getExtension('WEBGL_debug_renderer_info');return String(e?g.getParameter(e.UNMASKED_RENDERER_WEBGL):g?.getParameter(g.RENDERER)||'')}catch{return ''}})()
+const phone=/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent)||matchMedia('(pointer:coarse)').matches
+const weakGPU=phone||/Intel|UHD|HD Graphics|Iris|Mali|Adreno|PowerVR|Apple GPU|SwiftShader|llvmpipe|Microsoft Basic/i.test(gpuName)||(navigator.hardwareConcurrency||8)<=4||(navigator.deviceMemory||8)<=4
+const renderer=new T.WebGLRenderer({canvas,antialias:!weakGPU,powerPreference:'high-performance'})
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap;renderer.info.autoReset=false
 const fx=filmPass(renderer),QN=['Слабое','Среднее','Высокое']
 const KEYS={KeyK:['Карта','K (Л)'],KeyU:['Учебник','U (Г)'],KeyI:['Техпаспорт','I (Ш)'],KeyG:['Полигон','G (П)'],KeyT:['Заметки','T (Е)'],KeyS:['Звук','S (Ы)'],KeyF:['Весь экран','F (А)']}
 const MAIN=BEATS.filter(b=>!b.branch),byId=id=>BEATS.findIndex(b=>b.id===id)
 let index=0,time=0,age=0,q=1,scale=1,movie=false,free=false,project=false,trans=null,layer='',lastKey=-1e5,returnTo=null,answered=null,sampled=false,chosen=false
-let labels=[],logTimer,toastTimer,plotClock=0,spent=false,idle=0
+let creditSeen=new Set(),labels=[],logTimer,toastTimer,plotClock=0,spent=false,idle=0
 const live={},building={},seen=new Set(),held=new Set(),stick={x:0,y:0},info={fps:0,initial:0,draws:0,triangles:0,dpr:1}
+const bare=s=>String(s).replace(/\s*\[(?:уч\.|доп\.)[^\]]*\]/g,'')
 const beat=()=>BEATS[index],world=()=>live[beat().world],narrow=()=>innerWidth<innerHeight,chapter=()=>CHAPTERS[beat().ch]
 
 // ---------- миры: в памяти текущий и соседние ----------
@@ -49,7 +54,7 @@ const api={
  toast(text){const el=$('#toast');clearTimeout(toastTimer);el.textContent=text;el.hidden=false;toastTimer=setTimeout(()=>el.hidden=true,2200)},
  sfx:name=>audio.sfx(name),next:()=>advance(1),go:id=>navigate(byId(id)),
  refresh(){if(!world())return;paintControls();paintHint();relabel();paintNums();paintWho();layout()},
- text(html){$('#copy').innerHTML=rich(html);layout()},
+ text(html){$('#copy').innerHTML=rich(bare(html));layout()},
  verdict(ok,html){const el=$('#verdict');el.hidden=!html;if(html)el.innerHTML='<strong class="'+(ok?'ok':'bad')+'">'+(ok?'ПРИНЯТО':'НЕ ТАК')+'</strong> '+rich(html);layout();audio.sfx(ok?'ok':'bad')},
  hud(o){$('#tele').innerHTML=Object.entries(o).map(([k,v])=>'<div><small>'+k+'</small>'+v+'</div>').join('');if(o['КУРС']!=null)$('#course i').style.left=((parseFloat(o['КУРС'])%360+360)%360)/3.6+'%'},
  goal(html){$('#goal').innerHTML=rich(html||'')},
@@ -94,10 +99,10 @@ function paint(){
  const row=BEATS.filter(x=>x.ch===b.ch&&(x.branch||'')===(b.branch||'')),pg=PAGE_OF[b.id]
  $('#location').innerHTML='КАМ '+(b.ch+1)+' <span>'+c.place+'</span><i> / '+(free?'Полигон':'шаг '+(row.indexOf(b)+1)+' из '+row.length)+'</i>'
  $('#eyebrow').innerHTML='<span>'+(b.tag||(b.ch?'Глава '+b.ch+' · '+c.title:'Раздел 7 · НВТП · 10 класс'))+'</span>'+(pg?'<button class="page" data-book="'+pg.n+'" aria-label="Разбор: страница '+pg.label+'">§ '+pageOf(pg.n).par+' · стр. '+pg.label+'</button>':'')
- $('h1').innerHTML=b.title;$('#copy').innerHTML=rich(b.text||'');$('#verdict').hidden=true
+ $('h1').innerHTML=b.title;$('#copy').innerHTML=rich(bare(b.text||''));$('#verdict').hidden=true
  $('#options').innerHTML=b.quiz?b.quiz.options.map((o,i)=>'<button data-option="'+i+'">'+kbd('ABCD'[i]+' '+(i+1))+'<span>'+o+'</span></button>').join('')
   :b.links?b.links.map(l=>'<button'+(l.id?' data-id="'+l.id+'"':'')+(l.key?' data-key="'+l.key+'"':'')+(l.open?' data-open="'+l.open+'"':'')+(l.book?' data-book="'+l.book+'"':'')+'><span>'+l.label+'</span></button>').join(''):''
- $('#credit').hidden=!b.credit||free
+ $('#credit').hidden=!b.credit||free||creditSeen.has(b.world);if(b.credit)creditSeen.add(b.world)
  $('.legend').innerHTML=b.cover?'<i></i> Ты — оператор <i></i> Робот — машина':'<i></i> ты <i></i> робот'
  $('#stampbox').innerHTML=''
  if(b.seal&&!free){$('#stampbox').innerHTML='<div class="stamp seal"><header><span>Вывод раздела</span></header><h3>'+b.seal.title+'</h3><ul>'+b.seal.list.map(x=>'<li>'+x+'</li>').join('')+'</ul><p>'+rich(b.seal.note)+'</p><strong>Принято</strong></div>';audio.sfx('stamp')}
@@ -263,7 +268,7 @@ function drawPlot(m,b){
  m.plot?.(g,w0,h0,b.id,time,palette())
 }
 function resize(){
- const w=innerWidth,h=innerHeight,dpr=Math.min([1.25,1.6,2][q],devicePixelRatio,Math.sqrt([1.2e6,2.1e6,3.6e6][q]/w/h))*scale
+ const w=innerWidth,h=innerHeight,dpr=Math.min([weakGPU?1:1.25,1.6,2][q],devicePixelRatio,Math.sqrt([weakGPU?8e5:1.2e6,2.1e6,3.6e6][q]/w/h))*scale
  info.dpr=dpr;renderer.setSize(Math.floor(w*dpr),Math.floor(h*dpr),false)
  for(const m of Object.values(live)){m.camera.aspect=w/h;m.camera.updateProjectionMatrix()}
  layout();labels.forEach(l=>{l.side=0;l.y=0})
@@ -368,6 +373,7 @@ function bind(){
 let count=0,elapsed=0,prev=0
 function loop(t){
  requestAnimationFrame(loop)
+ if(phone&&!movie&&t-prev<31){return}
  const pause=dialog.open&&layer!=='project'||body.classList.contains('black')
  if(!movie&&!document.hidden&&!pause){
   const delta=(t-prev)/1000;frame(Math.min(.05,delta))
@@ -375,10 +381,10 @@ function loop(t){
    count++;elapsed+=delta
    if(count>=60){
     info.fps=count/elapsed
-    if(!sampled){info.initial=info.fps;sampled=true;if(!chosen&&!manual&&info.fps<26)quality(0)}
+    if(!sampled){info.initial=info.fps;sampled=true;if(!chosen&&!manual&&info.fps<(phone?24:34)&&q)quality(0)}
     else if(!manual){
-     if(info.fps<20&&scale<=.86&&q&&!chosen)quality(q-1)
-     const next=T.MathUtils.clamp(scale+(info.fps<25?-.05:info.fps>46?.05:0),.85,1);if(scale!==next){scale=next;resize()}
+     if(info.fps<(phone?22:28)&&scale<=.81&&q&&!chosen)quality(q-1)
+     const next=T.MathUtils.clamp(scale+(info.fps<(phone?22:30)?-.1:info.fps<(phone?26:40)?-.05:info.fps>(phone?29:52)?.05:0),.6,1);if(scale!==next){scale=next;resize()}
     }
     count=elapsed=0
    }
@@ -390,7 +396,7 @@ function fail(e){console.error(e);trans=null;$('#loading').hidden=false;$('#load
 async function boot(){
  const update=p=>{$('#loading span').textContent='ЗАПУСК СИСТЕМ… '+p+' %';$('progress').value=p}
  const t0=performance.now();update(12);await breathe()
- const mem=save('quality');chosen=mem!=null;q=chosen?+mem:narrow()?0:1
+ const mem=save('quality');chosen=mem!=null;q=chosen?+mem:narrow()||weakGPU?0:1
  index=Math.max(0,byId(manual&&params.get('at')||'title'))
  update(34);await Promise.all(['600 40px "Tektur Variable"','500 40px "Golos Text Variable"','400 20px "IBM Plex Mono"','600 20px "IBM Plex Mono"'].map(f=>document.fonts.load(f,'Абв Ққ 0')));await ensure(beat().world);update(88);await document.fonts.ready
  quality(q);set(index,true);bind();update(100);$('#loading').hidden=true
