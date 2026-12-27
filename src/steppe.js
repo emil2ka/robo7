@@ -36,7 +36,10 @@ export async function makeSteppe(renderer,env){
    float n=texture2D(sTex,vMapUv*2.).r;float road=smoothstep(1.2,2.2,abs(x)+n*.5);
    diffuseColor.rgb=mix(diffuseColor.rgb,texture2D(sTex,vMapUv*1.5).rgb,.25+.2*sin(p.y));
    diffuseColor.rgb=mix(diffuseColor.rgb,texture2D(gTex,vMapUv).rgb*vec3(1.4,1.,.68),road*.72);
-   diffuseColor.rgb*=.46+.54*smoothstep(.08,.23,abs(abs(x)-.76));`)
+   diffuseColor.rgb*=.46+.54*smoothstep(.08,.23,abs(abs(x)-.76));
+   // мелкая детализация грунта вблизи: камешки и комья из той же карты в 7 раз мельче
+   float dd=texture2D(sTex,vMapUv*7.3).r,dg=texture2D(gTex,vMapUv*5.1+.37).g;
+   diffuseColor.rgb*=mix(1.,.72+.56*dd,.55)*(.9+.2*dg);`)
  }
  const height=(x,z)=>.04*Math.sin(x*.3+z*.15)+.022*Math.sin(z*.48)*Math.cos(x*.28)+Math.max(0,Math.abs(x)-4)*.056*(1+Math.sin(x*.26+z*.23))
  const ground=new T.PlaneGeometry(105,105,104,104).rotateX(-Math.PI/2),pos=ground.attributes.position

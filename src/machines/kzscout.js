@@ -14,12 +14,14 @@ const kinds = {
 
 // Отдельный материал на каждый пакет позволяет менять цвет и прозрачность при просвечивании.
 // В finish записаны тип поверхности и маска фаски, шум привязан к самой детали.
+// Общая детализация фактуры (0 — грубо для слабых устройств, 1 — полностью)
+export const DETAIL={value:1}
 function finishMaterial(scale, tyreRadius, uniforms) {
   const m = new T.MeshStandardMaterial({vertexColors:true, roughness:.68})
   m.name = tyreRadius ? 'M_rubber' : 'M_paint'
   m.customProgramCacheKey = () => 'field-finish-' + !!tyreRadius
   m.onBeforeCompile = sh => {
-    Object.assign(sh.uniforms, uniforms, {modelScale:{value:scale}, radius:{value:tyreRadius}})
+    Object.assign(sh.uniforms, uniforms, {modelScale:{value:scale}, radius:{value:tyreRadius}, uDetail:DETAIL})
     sh.vertexShader = 'attribute vec2 finish; varying vec2 f; varying vec3 pt; uniform float radius;\n' +
       sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
         f=finish; pt=position;
@@ -28,7 +30,13 @@ function finishMaterial(scale, tyreRadius, uniforms) {
           transformed+=vec3(0.,squash,0.)*mat3(instanceMatrix);` : ''}`)
     sh.fragmentShader = `
       varying vec2 f; varying vec3 pt;
-      uniform float modelScale, uWear, uDirt;
+      uniform float modelScale, uWear, uDirt, uDetail;
+      // Рельеф без карт нормалей: высота H в метрах, нормаль считается по производным экрана
+      vec3 bumpN(vec3 p, vec3 n, float dx, float dy){
+        vec3 sx=dFdx(p), sy=dFdy(p), r1=cross(sy,n), r2=cross(n,sx);
+        float det=dot(sx,r1);
+        return normalize(abs(det)*n-sign(det)*(dx*r1+dy*r2));
+      }
       float hash3(vec3 p){
         p=fract(p*.1031);p+=dot(p,p.yzx+33.33);return fract((p.x+p.y)*p.z);
       }
@@ -43,8 +51,44 @@ function finishMaterial(scale, tyreRadius, uniforms) {
         vec3 q=pt/modelScale;
         float fleck=grain(q*295.), streak=grain(q*vec3(26.,72.,34.));
         float wear=f.y*smoothstep(.46,.74,fleck*.65+streak*.35)*uWear;
-        float metal=0., rough=.65;
-        if(f.x<1.5){
+        float metal=0., rough=.65, H=0.;
+        vec3 sp=pt; float px=max(length(fwidth(pt)),1e-5);
+        float fine=uDetail*clamp(1.-px*180.,0.,1.), micro=uDetail*clamp(1.-px*900.,0.,1.);
+        if(f.x>5.5){
+          // Снаряжение военнослужащего
+          float n1=grain(sp*7.3+3.)*.62+grain(sp*19.)*.28+grain(sp*53.)*.1;
+          float n2=grain(sp*11.+17.)*.65+grain(sp*31.+5.)*.35;
+          float tw=sin((sp.x*.7+sp.y+sp.z*.7)*1300.), wf=sin(sp.y*2600.)*sin((sp.x+sp.z)*2600.);
+          float tone=dot(diffuseColor.rgb,vec3(.3,.59,.11))/.08;
+          if(f.x<6.5||f.x>8.5){
+            // 6 — камуфляж ткани, 9 — чехол шлема (крупнее)
+            vec3 g=f.x>8.5?sp*.7:sp;
+            float a=grain(g*7.3+3.)*.62+grain(g*19.)*.28+grain(g*53.)*.1, b=grain(g*11.+17.)*.65+grain(g*31.+5.)*.35;
+            vec3 c=vec3(.075,.085,.042);
+            c=mix(c,vec3(.16,.14,.075),smoothstep(.52,.555,a));
+            c=mix(c,vec3(.028,.038,.02),smoothstep(.555,.59,b));
+            c=mix(c,vec3(.065,.04,.022),smoothstep(.6,.63,a*.5+b*.5));
+            c*=1.+.08*tw*micro+.1*(grain(sp*260.)-.5)*fine;
+            diffuseColor.rgb=c*tone;
+            H=(.00035*tw+.00025*wf)*micro+.0025*grain(sp*38.)*fine;
+            rough=.92;
+          }else if(f.x<7.5){
+            // 7 — кордура: стропы MOLLE через 2,5 см, строчка, ворс
+            float y=fract(sp.y*40.), band=smoothstep(.58,.62,y)*(1.-smoothstep(.96,1.,y));
+            float cord=grain(sp*420.)*.55+grain(sp*140.)*.45;
+            float st=(1.-smoothstep(.0,.12,abs(fract(sp.x*14.+sp.z*14.)-.5)*2.))*step(.47,abs(y-.5))*micro;
+            diffuseColor.rgb*=(.8+.35*cord*fine)*(1.-.4*band*fine)*(1.-.25*st);
+            diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.12,.1,.07),smoothstep(.55,.8,n1)*.25);
+            H=(-.0025*band+.0006*cord+.0004*st)*fine;
+            rough=.88;
+          }else{
+            // 8 — кожа: поры и неравномерный тон
+            diffuseColor.rgb*=.93+.12*grain(sp*90.)+.04*grain(sp*400.)*fine;
+            diffuseColor.r*=1.+.06*grain(sp*30.);
+            H=.00015*grain(sp*700.)*micro;
+            rough=.52;
+          }
+        }else if(f.x<1.5){
           if(f.x>.5){
             float cloud=grain(q*5.1+7.)*.72+grain(q*12.)*.21+streak*.07;
             vec3 tint=mix(vec3(.215,.246,.22),vec3(.88,.98,.77),smoothstep(.32,.47,cloud));
@@ -54,16 +98,21 @@ function finishMaterial(scale, tyreRadius, uniforms) {
           diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.106,.077,.047),dirt*.79);
           diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.34,.31,.24),wear);
           metal=.14+wear*.5;
+          // рельеф краски: шагрень, подтёки, сколы проваливаются
+          H=(.0004*grain(q*900.)*micro+.0012*grain(q*60.)*fine)*(1.-wear)-.0012*wear*fine;
+          rough=.6+.25*dirt+.12*(fleck-.5)*fine;
         }else if(f.x<2.5){
-          metal=.68;rough=.39;
+          metal=.68;rough=.39+.25*grain(pt*vec3(40.,900.,40.))*fine;
+          H=.0003*grain(pt*vec3(30.,1200.,30.))*micro;
         }else if(f.x<3.5){
-          rough=.86;
+          rough=.86;H=.002*grain(pt*90.)*fine;
           float mud=smoothstep(.41,.77,.53*streak+.29*fleck+.18*grain(q*18.))*uDirt;
           diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.126,.092,.054),.64*mud);
         }else if(f.x<4.5){metal=.34;rough=.105;}
         diffuseColor.rgb*=.78+.3*fleck+.14*streak;`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=rough;')
       .replace('#include <metalnessmap_fragment>', 'float metalnessFactor=metal;')
+      .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n if(H!=0.)normal=bumpN(-vViewPosition,normal,dFdx(H),dFdy(H));')
   }
   return m
 }

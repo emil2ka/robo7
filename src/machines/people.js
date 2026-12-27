@@ -190,6 +190,8 @@ export function makeCommandPost(opts={}) {
 // Поза запекается в одну геометрию: вся фигура — один вызов отрисовки, толпа — по одному InstancedMesh на позу.
 const CAMO=0x4d5538, CAMO2=0x454c33, PLATE=0x4d513a, WEB=0x434634, BOOT=0x24221f, SKIN=0x9c7457, GLOVE=0x3b3a32, HELM=0x4f563a, BLK=0x1c1d1e
 const CAMOS=[CAMO,CAMO2,HELM].map(c=>new T.Color(c))
+// Тип поверхности для шейдера: 6 — камуфляж, 7 — кордура, 8 — кожа, 9 — чехол шлема
+const GEAR=[[CAMO,6],[CAMO2,6],[HELM,9],[PLATE,7],[WEB,7],[GLOVE,7],[SKIN,8]].map(([c,t])=>[new T.Color(c),t])
 const POSES={
  stand:{},
  rest:{arms:[[.32,.1,-.5],[.32,.1,-.5]]},
@@ -230,7 +232,7 @@ function soldierParts(Parts,pose='stand'){
  // голова, шлем, наушники
  const head=node(torso,[0,.63,0],[P.head||0,0,0]), h=bag(head)
  oval(h,[0,.065,.01],[.083,.104,.098],SKIN)
- h.box([0,.055,.1],[.024,.035,.02],SKIN);h.box([0,.083,.088],[.15,.032,.03],0x15181a,.01);h.box([0,.083,.1],[.13,.022,.008],0x30383c);h.box([0,.02,.082],[.05,.008,.02],0x5e4535)
+ h.box([0,.055,.1],[.024,.035,.02],SKIN);h.box([0,.083,.093],[.155,.034,.03],0x15181a,.01);h.box([0,.083,.109],[.135,.024,.008],0x2c3a40);h.box([0,.02,.082],[.05,.008,.02],0x5e4535)
  h.add(new T.SphereGeometry(1,16,9,0,Math.PI*2,0,Math.PI*.56).scale(.128,.12,.138),HELM,[0,.088,-.004])
  h.add(new T.TorusGeometry(.13,.011,4,18).rotateX(Math.PI/2).scale(1,1,1.07),HELM,[0,.085,-.004])
  h.box([0,.17,.128],[.055,.042,.022],BLK,.006)
@@ -267,7 +269,8 @@ function soldierParts(Parts,pose='stand'){
  for(const [o,p] of nodes)for(const g of p.list){
   g.applyMatrix4(o.matrixWorld)
   const c=new T.Color().fromArray(g.attributes.color.array,0),f=g.attributes.finish
-  if(CAMOS.some(k=>Math.abs(k.r-c.r)+Math.abs(k.g-c.g)+Math.abs(k.b-c.b)<.002))for(let i=0;i<f.count;i++)f.setX(i,1)
+  const k=GEAR.find(([col])=>Math.abs(col.r-c.r)+Math.abs(col.g-c.g)+Math.abs(col.b-c.b)<.002)
+  if(k)for(let i=0;i<f.count;i++)f.setX(i,k[1])
   all.list.push(g)
  }
  return all

@@ -10,6 +10,7 @@ import {audio} from './core/audio.js'
 import {filmPass} from './core/fx.js'
 import {loadPack} from './pack.js'
 import {disposeTree} from './core/kit.js'
+import {DETAIL} from './machines/kzscout.js'
 import {BEATS,WORLDS} from './chapters/index.js'
 
 const body=document.body,canvas=$('#world'),dialog=$('dialog'),params=new URLSearchParams(location.search),manual=params.has('manual')
@@ -274,7 +275,7 @@ function resize(){
  layout();labels.forEach(l=>{l.side=0;l.y=0})
 }
 function quality(n,store=false){
- q=T.MathUtils.clamp(+n||0,0,2);scale=1;for(const m of Object.values(live))m.quality?.(q);resize()
+ q=T.MathUtils.clamp(+n||0,0,2);scale=1;DETAIL.value=q?1:.6;for(const m of Object.values(live))m.quality?.(q);resize()
  $('#quality').innerHTML='<span>'+QN[q]+'</span> '+kbd('Q (Й)');$('#quality').setAttribute('aria-label','Качество · '+QN[q])
  if(store){chosen=true;save('quality',q)}
 }
