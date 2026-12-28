@@ -10,6 +10,9 @@ button:focus-visible{outline:3px solid var(--mark);outline-offset:2px}
 #all header{background:var(--panel);color:#fff;padding:clamp(20px,3.4vh,40px) clamp(16px,3vw,52px)}
 #all header h1{font-size:clamp(2.2rem,4.6vw,4.2rem)}
 #all header p{color:#c3ccc4;font-size:clamp(1rem,1.3vw,1.3rem);margin-top:.4rem}
+#all header{display:grid;grid-template-columns:auto minmax(0,40rem);justify-content:space-between;align-items:center;gap:1.5rem 4rem}
+#all header h2{color:var(--sand);font-size:clamp(1.2rem,1.6vw,1.6rem);margin:0}
+#all header aside p{color:#fff;font-size:clamp(1.05rem,1.35vw,1.4rem)}
 #all section{padding:1.6rem clamp(16px,3vw,52px) 0}
 #all h2{font-size:1.5rem;font-weight:750;margin-bottom:.7rem}
 #all .rest{display:grid;grid-template-columns:1fr 2fr 2fr}
@@ -29,7 +32,8 @@ h1{font-size:clamp(1.9rem,3.3vw,3.4rem);line-height:1.04;font-weight:800;letter-
 #info{position:absolute;left:0;top:0;bottom:0;width:clamp(320px,33vw,540px);background:var(--panel);color:#fff;padding:clamp(24px,5vh,56px) clamp(20px,2.6vw,44px) 100px clamp(16px,3vw,52px);display:flex;flex-direction:column;overflow:auto;transition:transform .7s cubic-bezier(.7,0,.2,1)}
 .open #info{transform:translateX(-101%)}
 #info small{font-size:clamp(1rem,1.2vw,1.2rem);color:var(--sand);font-weight:600;margin-bottom:.5rem}
-#info p{font-size:clamp(1.1rem,1.5vw,1.55rem);line-height:1.36;color:#e3e8e3;margin:1.1rem 0 1.6rem}
+#info h2{font-size:clamp(1.05rem,1.3vw,1.35rem);font-weight:700;color:var(--sand);margin-top:1.3rem}
+#info p{font-size:clamp(1.1rem,1.5vw,1.55rem);line-height:1.36;color:#e3e8e3;margin:.3rem 0 1.6rem}
 #info dl{display:grid;border-bottom:1px solid #ffffff2b}
 #info dl div{display:flex;justify-content:space-between;align-items:baseline;gap:1rem;padding:.62rem 0;border-top:1px solid #ffffff2b}
 #info dt{color:#c3ccc4;font-size:clamp(1rem,1.2vw,1.25rem)}
@@ -67,12 +71,12 @@ h1{font-size:clamp(1.9rem,3.3vw,3.4rem);line-height:1.04;font-weight:800;letter-
 #prev,#next{font-size:1.5rem}
 #count{white-space:nowrap}
 
-@media(max-width:1000px){#all .rest{display:block}#all .rest section+section{padding-left:clamp(16px,3vw,52px)}}
+@media(max-width:1000px){#all header{grid-template-columns:1fr}#all .rest{display:block}#all .rest section+section{padding-left:clamp(16px,3vw,52px)}}
 @media(max-width:760px){
  #all section div{grid-template-columns:repeat(2,1fr);gap:8px}
  #info{top:auto;width:100%;max-height:62%;padding:18px 16px 84px}
  .open #info{transform:translateY(101%)}
- #info p{margin:.6rem 0 .8rem;font-size:1.02rem}
+ #info h2{margin-top:.6rem}#info p{margin:.2rem 0 .8rem;font-size:1.02rem}
  #info dl div{padding:.35rem 0}
  #labels{inset:auto 0 72px;max-height:41%;overflow:auto;pointer-events:auto;padding:0 12px;display:grid;grid-template-columns:1fr 1fr;gap:6px}
  #labels div{position:static;width:auto;transform:none;padding:.4rem .6rem .5rem}

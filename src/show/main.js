@@ -8,7 +8,7 @@ const $=s=>document.querySelector(s),one=$('#one'),index=$('#all'),lines=$('#lin
 const thumbs=import.meta.glob('../../packs/thumbs/*.webp',{eager:true,query:'?url',import:'default'})
 const calm=matchMedia('(prefers-reduced-motion:reduce)')
 
-index.innerHTML='<header><h1>Военные роботы</h1><p>Нажмите на модель: вес, задача и разбор по деталям</p></header>'+GROUPS.map((g,k)=>(k===2?'<div class="rest">':'')+'<section><h2>'+g+'</h2><div>'+MODELS.filter(m=>m.g===k).map(m=>
+index.innerHTML='<header><div><h1>Военные роботы</h1><p>Нажмите на модель: вес, задача и разбор по деталям</p></div><aside><h2>Для чего они нужны</h2><p>Военный робот заменяет человека там, где опасно. Он ведёт разведку, ищет мины, поддерживает огнём, возит груз и раненых, осматривает дно. Человек управляет им из укрытия и остаётся жив.</p></aside></header>'+GROUPS.map((g,k)=>(k===2?'<div class="rest">':'')+'<section><h2>'+g+'</h2><div>'+MODELS.filter(m=>m.g===k).map(m=>
  '<button data-id="'+m.id+'"><img alt="" src="'+(thumbs['../../packs/thumbs/'+m.id+'.webp']||'')+'"><b>'+m.name+'</b><small>'+(FACTS[m.id][1]||FACTS[m.id][0])+'</small></button>').join('')+'</div></section>').join('')+'</div>'
 
 // ---------- студия ----------
