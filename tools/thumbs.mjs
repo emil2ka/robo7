@@ -6,7 +6,7 @@ const {chromium}=createRequire(process.env.ROBO_PLAYWRIGHT||import.meta.url)(pro
 const browser=await chromium.launch({channel:'chrome',args:['--use-angle=metal','--enable-gpu']}),page=await browser.newPage({viewport:{width:540,height:360}})
 page.on('pageerror',e=>console.log(e.message))
 await page.goto(pathToFileURL('dist/index.html').href)
-await page.addStyleTag({content:'#one header,#one footer{display:none!important}'})
+await page.addStyleTag({content:'#one header,#one footer,#info{display:none!important}'})
 fs.mkdirSync('packs/thumbs',{recursive:true})
 for(const id of await page.evaluate(()=>__show.MODELS.map(m=>m.id))){
  const url=await page.evaluate(id=>__show.thumb(__show.MODELS.find(m=>m.id===id)),id)
