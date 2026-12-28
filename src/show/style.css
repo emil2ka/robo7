@@ -15,7 +15,7 @@ button:focus-visible{outline:3px solid var(--mark);outline-offset:2px}
 #all header aside p{color:#fff;font-size:clamp(1.05rem,1.35vw,1.4rem)}
 #all section{padding:1.6rem clamp(16px,3vw,52px) 0}
 #all h2{font-size:1.5rem;font-weight:750;margin-bottom:.7rem}
-#all .rest{display:grid;grid-template-columns:1fr 2fr 2fr}
+#all .rest{display:grid;grid-template-columns:1fr 3fr 2fr}
 #all .rest section+section{padding-left:0}
 #all section div{display:grid;grid-template-columns:repeat(auto-fill,minmax(196px,1fr));gap:12px}
 #all button{display:grid;align-content:start;padding:8px 14px 14px;border-radius:10px;background:var(--card);text-align:left;line-height:1.2}
