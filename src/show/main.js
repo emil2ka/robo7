@@ -158,10 +158,10 @@ function go(to,instant){
  step(t0)
 }
 function card(item){
- const [from,weight,task,...rest]=FACTS[item.id],row=([v,l],c='')=>'<div class="'+c+'"><dt>'+l+'</dt><dd>'+v+'</dd></div>'
+ const [from,weight,task,...rest]=FACTS[item.id],kind=WEIGHT[item.id]||(weight?.startsWith('≈')?'Вес (оценка)':'Вес'),row=([v,l],c='')=>'<div class="'+c+'"><dt>'+l+'</dt><dd>'+v+'</dd></div>'
  $('#info small').textContent=from;$('#info h1').textContent=item.name;$('#info p').textContent=task
- $('#info dl').innerHTML=row([weight||'нет точных данных',WEIGHT[item.id]||'Вес'],weight?'big':'none')+rest.map(r=>row(r)).join('')
- $('#one header b').textContent=item.name;$('#one header span').textContent=weight?(WEIGHT[item.id]||'Вес')+' '+weight:item.use
+ $('#info dl').innerHTML=row([weight||'нет точных данных',kind],weight?'big':'none')+rest.map(r=>row(r)).join('')
+ $('#one header b').textContent=item.name;$('#one header span').textContent=weight?kind+' '+weight:item.use
 }
 async function open(i,to=0){
  const item=MODELS[i],id=++ticket;now=i
