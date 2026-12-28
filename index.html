@@ -1,25 +1,12 @@
 <!doctype html>
-<html lang="ru"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Полигон · Основы военной робототехники</title><link rel="icon" href="data:,"></head>
+<html lang="ru"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Военные роботы: устройство</title><link rel="icon" href="data:,"></head>
 <body>
-<canvas id="world" aria-label="Трёхмерная сцена"></canvas>
-<header id="top"><button class="brand" data-key="Home" aria-label="На обложку"><svg viewBox="0 0 36 30" width="34" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 10V3H11M25 3H33V10M33 20V27H25M11 27H3V20M10 20L16 10M16 20L22 10M22 20L28 10"/></svg><b>Раздел 7</b><span>Основы военной робототехники</span></button><nav id="nav"></nav></header>
-<div id="location"></div>
-<div id="tabs" hidden></div>
-<div id="status"><div class="legend"></div><div id="who" hidden></div></div>
-<div id="feed"><b>Камера робота</b></div>
-<div id="annotations"></div>
-<div id="funcs" hidden></div>
-<div id="plot" class="frame" hidden><header><b></b><span></span></header><canvas></canvas></div>
-<div id="nums"></div>
-<div id="stampbox"></div>
-<section class="frame" id="caption"><div id="eyebrow"></div><h1></h1><div id="copy"></div><div id="options"></div><div id="verdict" hidden></div><div id="controls"></div></section>
-<div id="credit" hidden>Реконструкция по открытым фото, не заводской чертёж</div>
-<div id="log" hidden></div>
-<footer id="foot"><button id="prev" aria-label="Назад">←</button><button id="next"><kbd>Пробел</kbd><span></span> →</button><button id="quality"></button></footer>
-<div id="toast" hidden></div>
-<div id="hud" hidden><div id="tele"></div><div id="course"><i></i></div><b class="cross">＋</b><div id="goal"></div><button id="exit">Выйти <kbd>Esc</kbd></button></div>
-<div id="stick" hidden></div>
-<div id="tip" hidden></div>
-<dialog class="frame"><button id="close" aria-label="Закрыть">Закрыть <kbd>Esc</kbd></button><article></article></dialog>
-<div id="loading"><span>ЗАПУСК СИСТЕМ…</span><progress max="100"></progress><small>Роботы значительно снижают потери личного состава [уч. 122]</small></div>
-<script type="module" src="/src/main.js"></script></body></html>
+<main id="all"></main>
+<section id="one" hidden>
+ <canvas id="world"></canvas>
+ <svg id="lines" aria-hidden="true"></svg>
+ <div id="labels"></div>
+ <header><h1></h1><p></p></header>
+ <footer><button id="home">Все модели</button><button id="split"></button><div><button id="prev" aria-label="Предыдущая модель">←</button><span id="count"></span><button id="next" aria-label="Следующая модель">→</button></div></footer>
+</section>
+<script type="module" src="/src/show/main.js"></script></body></html>

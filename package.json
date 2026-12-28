@@ -5,10 +5,7 @@
   "scripts": {
     "dev": "vite --host 127.0.0.1",
     "build": "vite build",
-    "offline": "vite build --mode offline",
-    "check": "node tools/check.mjs",
-    "shots": "node tools/shots.mjs",
-    "perf": "node tools/perf.mjs"
+    "thumbs": "node tools/thumbs.mjs"
   },
   "dependencies": {
     "@dimforge/rapier3d-compat": "^0.21.0",
